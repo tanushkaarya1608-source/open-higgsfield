@@ -14,10 +14,12 @@ import { getGatewayCapability, gatewayNamespace, GATEWAY_CATALOG } from "@/serve
 import { parseModelFields, validateModelMedia, validateModelParams } from "@/models/parameter-schema";
 import { createProviderTransport, invalidProviderResponse, ProviderRequestError, publicMediaUrl } from "@/server/providers/request-error";
 
-function requireGatewayKey(override?: string) {
+function requireGatewayKey(override?: string): string | undefined {
     const key = override ?? process.env.AI_GATEWAY_API_KEY;
-    if (!key?.trim()) throw new ProviderRequestError("ERR_AI_GATEWAY_API_KEY_NOT_CONFIGURED");
-    return key;
+    if (key?.trim()) return key;
+    // On Vercel the gateway SDK authenticates with the deployment's OIDC token when no key is given.
+    if (process.env.VERCEL || process.env.VERCEL_OIDC_TOKEN) return undefined;
+    throw new ProviderRequestError("ERR_AI_GATEWAY_API_KEY_NOT_CONFIGURED");
 }
 
 function gatewayResolution(resolution?: string, aspectRatio?: string): `${number}x${number}` | undefined {
